@@ -3,6 +3,7 @@ packages:
   - cms-web
   - infra/migrate
 overrides:
+  effect@<=3.22.0: ^3.22.1
   minimatch@<11.0.1: ^11.0.1
   qs@>=2.2.5 <6.16.0: ^6.16.0
   qs@>=6.7.0 <=6.16.0: ^6.16.1
