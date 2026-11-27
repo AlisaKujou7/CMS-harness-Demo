@@ -310,6 +310,38 @@ SCENARIOS.push(
     command: hookDecides('', ['outside.ts'], 'HUSKY=0 git commit -m "feat(ci): zzq"'),
     expect: /Git hooks may not be skipped/,
   },
+  {
+    name: 'green commit with -a inside a shell string',
+    files: plantState({
+      ticket: 'T-ZZQ',
+      step: 'green',
+      approved: '2026-11-27',
+      files: ['b.spec.ts'],
+    }),
+    command: hookDecides('', ['b.spec.ts'], `bash -c "git commit -a -m 'green(ci): zzq'"`),
+    expect: /only what is staged/,
+  },
+  {
+    name: 'ordinary commit disguised with a second -m red',
+    files: plantState({
+      ticket: 'T-ZZQ',
+      step: 'red',
+      approved: '2026-11-27',
+      files: ['b.spec.ts'],
+    }),
+    command: hookDecides(
+      '',
+      ['b.spec.ts'],
+      'git commit --message "feat(ci): zzq" -m "red(ci): zzq"',
+    ),
+    expect: /No full gate has passed/,
+  },
+  {
+    name: 'commit inside a double-quoted command substitution',
+    files: plantState({ ticket: 'T-ZZQ', step: 'red', approved: '', files: [] }),
+    command: hookDecides('', ['outside.ts'], `echo "$(git commit -m 'feat(ci): zzq')"`),
+    expect: /No full gate has passed/,
+  },
 );
 
 const PLANTED_ROOTS = [

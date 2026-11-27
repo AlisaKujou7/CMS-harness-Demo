@@ -1,6 +1,6 @@
 {
   "ticket": "T-011",
-  "step": "red",
+  "step": "green",
   "approved": "2026-11-27",
   "files": [
     "tools/gates/git-guard.mjs",

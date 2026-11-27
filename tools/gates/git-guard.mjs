@@ -19,8 +19,8 @@ const gitRunning = (subcommand) =>
 const SKIPS_HOOKS = /--no-verify|core\.hookspath|\bcommit\b[^;&|\n]*\s-[a-z]*n[a-z]*(?:\s|$)/i;
 // Husky skips every git hook when HUSKY is 0, written as VAR=0, export or $env:HUSKY='0'.
 const SKIPS_HOOKS_BY_ENV = /\bHUSKY\s*=\s*['"]?0(?![\w.])/i;
-// The first -m flag, and a message that opens with red( or green(, directly or through a heredoc.
-const FIRST_MESSAGE = /\s-[a-z]*m\s+/;
+// The first -m or --message flag, and a message that opens with red( or green(, directly or through a heredoc.
+const FIRST_MESSAGE = /\s(?:-[a-zA-Z]*m(?:\s+|(?=["']))|--message(?:=|\s+))/;
 const TDD_STEP = /^["'](?:\$\(cat\s+<<-?\s*['"]?\w+['"]?\s+)?(red|green)\(/;
 const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$|(?:^|\/)test\//;
 
@@ -121,10 +121,81 @@ function runsItsStrings({ words }) {
 
 const MAX_DEPTH = 3;
 
-// Reads the strings that bash -c, sh -c, eval, pwsh -Command and cmd /c run, as commands of their
-// own. A quoted git commit or push given to any other program is marked hidden, so the hook asks.
+// Reads the body of $(...) starting right after `$(`, respecting quotes and nested parentheses.
+function readDollarParen(text, start) {
+  let depth = 1;
+  let at = start;
+  while (at < text.length && depth > 0) {
+    const ch = text.charAt(at);
+    if (ch === '\\') at += 2;
+    else if (ch === "'" || ch === '"') at = readQuoted(text, at).end + 1;
+    else {
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      at += 1;
+    }
+  }
+  return { body: text.slice(start, depth === 0 ? at - 1 : at), end: at - 1 };
+}
+
+// Reads a `...` substitution inside double quotes, starting right after the opening backtick.
+function readBackticks(text, start) {
+  let body = '';
+  let at = start;
+  while (at < text.length && text.charAt(at) !== '`') {
+    const escaped =
+      text.charAt(at) === '\\' && at + 1 < text.length && '$`"\\'.includes(text.charAt(at + 1));
+    body += escaped ? text.charAt(at + 1) : text.charAt(at);
+    at += escaped ? 2 : 1;
+  }
+  return { body, end: at };
+}
+
+// Command substitutions inside double quotes run even when the outer command only prints text.
+function doubleQuotedSubstitutions(command) {
+  const found = [];
+  let inDouble = false;
+  for (let at = 0; at < command.length; at += 1) {
+    const ch = command.charAt(at);
+    if (ch === '\\') at += 1;
+    else if (!inDouble && ch === "'") at = readQuoted(command, at).end;
+    else if (ch === '"') inDouble = !inDouble;
+    else if (inDouble && ch === '$' && command.charAt(at + 1) === '(') {
+      const sub = readDollarParen(command, at + 2);
+      found.push(sub.body);
+      at = sub.end;
+    } else if (inDouble && ch === '`') {
+      const sub = readBackticks(command, at + 1);
+      found.push(sub.body);
+      at = sub.end;
+    }
+  }
+  return found;
+}
+
+function mergeInner(found, result) {
+  found.commits ||= result.commits;
+  found.pushes ||= result.pushes;
+  found.skipsHooks ||= result.skipsHooks;
+  found.tddStep ??= result.tddStep;
+  found.addsUnstaged ||= result.addsUnstaged;
+  found.hidden ||= result.hidden;
+}
+
+// Reads the strings that bash -c, sh -c, eval, pwsh -Command, cmd /c and double-quoted command
+// substitutions run. A quoted git commit or push given to any other program is marked hidden.
 function readInnerCommands(visible, depth) {
-  const found = { commits: false, pushes: false, skipsHooks: false, tddStep: null, hidden: false };
+  const found = {
+    commits: false,
+    pushes: false,
+    skipsHooks: false,
+    tddStep: null,
+    addsUnstaged: false,
+    hidden: false,
+  };
+  for (const sub of depth < MAX_DEPTH ? doubleQuotedSubstitutions(visible) : []) {
+    mergeInner(found, classifyGitCommand(sub, depth + 1));
+  }
   for (const piece of piecesOf(visible)) {
     if (!runsItsStrings(piece)) {
       const shown = SHOWS_TEXT.has(programOf(piece.words));
@@ -132,19 +203,14 @@ function readInnerCommands(visible, depth) {
       continue;
     }
     for (const inner of depth < MAX_DEPTH ? piece.quoted : []) {
-      const result = classifyGitCommand(inner, depth + 1);
-      found.commits ||= result.commits;
-      found.pushes ||= result.pushes;
-      found.skipsHooks ||= result.skipsHooks;
-      found.tddStep ??= result.tddStep;
-      found.hidden ||= result.hidden;
+      mergeInner(found, classifyGitCommand(inner, depth + 1));
     }
   }
   return found;
 }
 
 // Options that commit files beyond the index, and options whose value is the next word.
-const WIDENS = /^-[a-zA-Z]*[aio][a-zA-Z]*$|^--(?:all|include|only)$/;
+const WIDENS = /^-[a-zA-Z]*[aio][a-zA-Z]*(?:"".*)?$|^--(?:all|include|only)$/;
 const TAKES_VALUE =
   /^-[a-zA-Z]*[mFCct]$|^--(?:message|file|author|date|template|reuse-message|reedit-message|fixup|squash|trailer|cleanup)$/;
 const REDIRECT = /^\d*[<>]/;
@@ -188,7 +254,7 @@ export function classifyGitCommand(command, depth = 0) {
     pushes,
     skipsHooks: (commits || pushes) && skips,
     tddStep: commits ? ((direct ? firstMessageStep(command) : null) ?? inner.tddStep) : null,
-    addsUnstaged: direct && addsUnstagedFiles(code),
+    addsUnstaged: (direct && addsUnstagedFiles(code)) || inner.addsUnstaged,
     hidden: inner.hidden,
   };
 }
