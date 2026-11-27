@@ -537,3 +537,104 @@ describe('review fixes for T-009', () => {
     });
   });
 });
+
+describe('follow-up bypass fixes for T-011', () => {
+  const approved = { ticket: 'T-11', step: 'green', approved: '2026-11-27', files: ['a.ts'] };
+  const context = {
+    stagedFiles: ['a.spec.ts'],
+    headSubject: 'red(ci): x',
+    state: approved,
+    headState: approved,
+    gateSkipped: [],
+  };
+  const decide = (command, changed = null, extra = {}) =>
+    decideGitCommand(command, changed, { ...context, ...extra });
+
+  describe('1: inner shell commands still forbid unstaged files on red and green', () => {
+    it('refuses -a inside bash -c on a green commit', () => {
+      const result = decide(`bash -c 'git commit -a -m "green(ci): x"'`, null, {
+        stagedFiles: ['a.ts'],
+      });
+      assert.equal(result.decision, 'deny');
+      assert.match(result.reason, /only what is staged/);
+    });
+
+    it('refuses file paths inside sh -c on a red commit', () => {
+      const result = decide(`sh -c 'git commit -m "red(ci): x" secret.ts'`);
+      assert.equal(result.decision, 'deny');
+      assert.match(result.reason, /only what is staged/);
+    });
+
+    it('refuses --all inside eval on a green commit', () => {
+      const result = decide(`eval 'git commit --all -m "green(ci): x"'`, null, {
+        stagedFiles: ['a.ts'],
+      });
+      assert.equal(result.decision, 'deny');
+      assert.match(result.reason, /only what is staged/);
+    });
+
+    it('still allows a staged-only green commit inside bash -c', () => {
+      const result = decide(`bash -c 'git commit -m "green(ci): x"'`, null, {
+        stagedFiles: ['a.ts'],
+      });
+      assert.equal(result.decision, 'allow');
+    });
+  });
+
+  describe('2: first message flag variants cannot hide an ordinary commit', () => {
+    it('holds a commit with --message ordinary before -m red to the gate', () => {
+      const command = 'git commit --message "feat(a): x" -m "red(a): y"';
+      assert.equal(classifyGitCommand(command).tddStep, null);
+      assert.equal(decide(command, null).decision, 'deny');
+    });
+
+    it('holds a commit with --message= ordinary before -m red to the gate', () => {
+      const command = 'git commit --message="feat(a): x" -m "red(a): y"';
+      assert.equal(classifyGitCommand(command).tddStep, null);
+      assert.equal(decide(command, null).decision, 'deny');
+    });
+
+    it('holds a commit with attached -m"ordinary" before -m red to the gate', () => {
+      const command = 'git commit -m"feat(a): x" -m "red(a): y"';
+      assert.equal(classifyGitCommand(command).tddStep, null);
+      assert.equal(decide(command, null).decision, 'deny');
+    });
+
+    it('reads red or green from --message, --message= and attached -m when first', () => {
+      assert.equal(classifyGitCommand('git commit --message "red(ci): x"').tddStep, 'red');
+      assert.equal(classifyGitCommand('git commit --message="green(ci): x"').tddStep, 'green');
+      assert.equal(classifyGitCommand('git commit -m"red(ci): x"').tddStep, 'red');
+    });
+  });
+
+  describe('3: command substitution inside double quotes is inspected', () => {
+    it('counts $(git commit ...) inside echo double quotes as a commit', () => {
+      const command = `echo "$(git commit -m 'feat(a): x')"`;
+      assert.equal(classifyGitCommand(command).commits, true);
+      assert.equal(decide(command, null).decision, 'deny');
+    });
+
+    it('counts backtick git commit inside echo double quotes as a commit', () => {
+      const command = 'echo "`git commit -m \'feat(a): x\'`"';
+      assert.equal(classifyGitCommand(command).commits, true);
+      assert.equal(decide(command, null).decision, 'deny');
+    });
+
+    it('counts $(git push ...) inside printf double quotes as a push', () => {
+      const command = `printf "%s" "$(git push origin main)"`;
+      assert.equal(classifyGitCommand(command).pushes, true);
+      assert.equal(decide(command, []).decision, 'ask');
+    });
+
+    it('leaves single-quoted and escaped substitutions alone', () => {
+      for (const command of [
+        `echo '$(git commit -m "feat(a): x")'`,
+        `echo "\\$(git commit -m 'feat(a): x')"`,
+        'echo "\\`git commit -m \'feat(a): x\'\\`"',
+      ]) {
+        assert.equal(classifyGitCommand(command).commits, false, command);
+        assert.equal(decide(command, null).decision, 'allow', command);
+      }
+    });
+  });
+});
