@@ -16,15 +16,25 @@
 | [T-008](tickets/T-008-codeql-alerts.md)              | แก้ alert ของ CodeQL และบันทึกว่า repo เป็น Public   | เสร็จ ดู Handoff |
 | [T-009](tickets/T-009-hook-review-2.md)              | ปิดช่องโหว่ของ hook และ gate จากรีวิวรอบที่สอง       | เสร็จ ดู Handoff |
 | [T-010](tickets/T-010-picomatch-advisory.md)         | ยกเว้น advisory ของ picomatch ชั่วคราวใน gate        | เสร็จ ดู Handoff |
-| [T-011](tickets/T-011-hook-bypasses-and-doc-gaps.md) | ปิดช่องโหว่ตกค้างของ git-guard และเก็บตกเอกสาร T-009 | กำลังทำ          |
+| [T-011](tickets/T-011-hook-bypasses-and-doc-gaps.md) | ปิดช่องโหว่ตกค้างของ git-guard และเก็บตกเอกสาร T-009 | เสร็จ ดู Handoff |
 
 ## งานก่อนมีเวิร์กโฟลว์นี้
 
 เฟส 0–8 เสร็จก่อนมี Ticket และ Handoff จึงไม่มีเอกสารเหล่านี้และไม่ได้สร้างย้อนหลัง ดูจาก `git log`, `docs/adr/` และ `docs/quality/gates.md`
 
+หมายเหตุเรื่องช่อง Definition of Done ใน Ticket เก่า: `T-001` ถึง `T-003` (รวมถึงข้อ `pnpm gate` ใน `T-004`) ไม่ได้ติ๊ก `[x]` ไว้ตอนปิดงานแม้มีผลตรวจอยู่ใน Handoff ของแต่ละใบแล้ว จึงไม่กลับไปติ๊กย้อนหลังเพื่อไม่ให้ดูเหมือนติ๊กตั้งแต่ในวันนั้น
+
 ## งานที่รู้ว่ายังค้าง
 
 หัวหน้างานแจ้งว่า Harness ยังขาดเรื่อง State Management และ Memory Management (2026-11-09) วางแล้วใน T-004 และ T-005 รอหัวหน้างานดูอีกครั้ง
+
+### จากรีวิว harness รอบที่สอง (2026-11-18, commit `96d96f1`)
+
+รีวิวจากภายนอกที่ <https://claude.ai/artifact/QncuWeu6ar6ugeBvzpUkXK> (11 ข้อ):
+
+- **แก้แล้วใน T-009 และเก็บตกช่องโหว่ย่อยใน T-011:** ข้อ 1 (`bash -c`/`sh -c`/`eval`/`"$()"` และ `addsUnstaged`), ข้อ 2 (`init.sh` ตรวจ Node/pnpm และแยกหัวข้อ Windows), ข้อ 3 (`.md` ใน `AIAGENT_POC/` ต้องรัน gate ใหม่), ข้อ 4a (`-m`/`--message` แรกเท่านั้น), ข้อ 4b (`HUSKY=0`), ข้อ 5 (stamp บันทึกขั้นที่ข้ามและปฏิเสธถ้าข้าม `secrets`), ข้อ 6 (`openapi` ใน CI), ข้อ 8 (เกณฑ์งานเล็กใน `workflow.md`)
+- **แก้แล้วก่อนหน้า:** ข้อ 7 เรื่องความจำของ Claude Code (เสร็จใน T-004)
+- **คงไว้ตามการออกแบบ / กระบวนการ:** ข้อ 4c (`red` มีไฟล์โค้ดสำหรับโครงที่ throw ได้ ดู ADR-0018/0019), ข้อ 4d (`green` ต่อกันได้แต่จบงานต้องผ่าน gate เต็ม), ข้อ 9 (บันทึกหมายเหตุเรื่อง DoD ด้านบนแทนการติ๊กย้อนหลัง), ข้อ 10 (หลักฐานการรีวิวโดยคน รอหัวหน้างานตรวจ PR)
 
 ### จากรีวิว harness (2026-11-09, commit `96d96f1`)
 

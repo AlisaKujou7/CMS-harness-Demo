@@ -45,7 +45,7 @@
 | การตีความสเปก       | บันทึกเหตุผลเมื่อสเปกขัดกัน     | `docs/adr/` โดยเฉพาะ `0013-spec-conflicts.md`               |
 | กฎสถาปัตยกรรม       | ห้ามเขียนผิดโครงสร้าง           | `eslint.config.mjs`, `tools/eslint/`, `.dependency-cruiser` |
 | Quality gate        | ตรวจก่อน commit 18 ขั้น         | `tools/gates/run-gate.mjs`, สถานะใน `docs/quality/gates.md` |
-| ทดสอบตัว gate เอง   | ฝังโค้ดผิด 30 แบบ ต้องจับได้ครบ | `tools/gates/self-test.mjs`                                 |
+| ทดสอบตัว gate เอง   | ฝังโค้ดผิด 35 แบบ ต้องจับได้ครบ | `tools/gates/self-test.mjs`                                 |
 | Claude Code hook    | กันคำสั่งของ AI ก่อนรันจริง     | `.claude/settings.json`, `tools/gates/git-guard.mjs`        |
 | Git hooks           | กันที่ commit และ push          | `.husky/`                                                   |
 | ตรวจระบบจริง        | รันทั้งระบบ ไม่ใช่แค่ unit test | `cms-web/test/e2e/`, `infra/scripts/smoke-*.sh`             |
@@ -54,22 +54,22 @@
 Gate 18 ขั้นครอบคลุม format, TypeScript, lint, สถาปัตยกรรม, requirement traceability, coverage, mutation, duplication, secret scan, bundle,
 E2E, CVE และ license และ test-to-code ratio ซึ่งเริ่มตรวจได้ตั้งแต่มี `origin/main` บน GitHub
 
-Claude Code hook ตรวจทุกคำสั่ง shell ของ AI ก่อนรัน โดยมีกฎ 10 ข้อ:
+Claude Code hook ตรวจทุกคำสั่ง shell ของ AI ก่อนรัน โดยมีกฎ 12 ข้อ:
 
-| คำสั่ง                                                          | ผล                                                                          |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `git commit` ที่ไม่ผ่าน gate เต็มล่าสุด                         | ปฏิเสธ และบอกว่าไฟล์ไหนเปลี่ยนหลัง gate ยกเว้นไฟล์ `.md` นอก `AIAGENT_POC/` |
-| ข้าม git hook เช่น `--no-verify`                                | ปฏิเสธเสมอ                                                                  |
-| ข้าม git hook ด้วย `HUSKY=0`                                    | ปฏิเสธเสมอ                                                                  |
-| commit ใน `bash -c`, `sh -c`, `eval`, `pwsh -Command`, `cmd /c` | ตรวจเหมือนเรียก `git commit` ตรงๆ                                           |
-| `git commit` ในข้อความที่โปรแกรมอื่นรัน เช่น `node -e`          | ถามคนก่อน เพราะ hook อ่านไม่ได้                                             |
-| gate รอบล่าสุดข้ามการสแกน secret                                | ปฏิเสธ commit ปกติจนกว่าจะรัน gate ใหม่ที่มี gitleaks                       |
-| `git push`                                                      | ต้องให้คนกดอนุมัติทุกครั้ง                                                  |
-| `git commit` แบบ `red(...)`                                     | ไม่ต้องผ่าน gate แต่ต้องมีไฟล์เทสต์ใน staged อ่านจาก `-m` แรกเท่านั้น       |
-| `red` หรือ `green` ที่ใช้ `-a` หรือระบุไฟล์                     | ปฏิเสธ ต้อง commit เฉพาะไฟล์ที่ stage ไว้                                   |
-| `red(...)` ก่อน Contract อนุมัติ                                | ปฏิเสธ ถ้า `state.json` ไม่มีวันที่อนุมัติ                                  |
-| `git commit` แบบ `green(...)`                                   | ไม่ต้องผ่าน gate แต่ต้องต่อจาก `red` หรือ `green`                           |
-| `green(...)` ที่แก้นอก Contract                                 | ปฏิเสธ โดยอ่านรายการจาก `state.json` ที่ commit ไว้                         |
+| คำสั่ง                                                                   | ผล                                                                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `git commit` ที่ไม่ผ่าน gate เต็มล่าสุด                                  | ปฏิเสธ และบอกว่าไฟล์ไหนเปลี่ยนหลัง gate ยกเว้นไฟล์ `.md` นอก `AIAGENT_POC/`            |
+| ข้าม git hook เช่น `--no-verify`                                         | ปฏิเสธเสมอ                                                                             |
+| ข้าม git hook ด้วย `HUSKY=0`                                             | ปฏิเสธเสมอ                                                                             |
+| commit ใน `bash -c`, `sh -c`, `eval`, `pwsh -Command`, `cmd /c`, `"$()"` | ตรวจเหมือนเรียก `git commit` ตรงๆ                                                      |
+| `git commit` ในข้อความที่โปรแกรมอื่นรัน เช่น `node -e`                   | ถามคนก่อน เพราะ hook อ่านไม่ได้                                                        |
+| gate รอบล่าสุดข้ามการสแกน secret                                         | ปฏิเสธ commit ปกติจนกว่าจะรัน gate ใหม่ที่มี gitleaks                                  |
+| `git push`                                                               | ต้องให้คนกดอนุมัติทุกครั้ง                                                             |
+| `git commit` แบบ `red(...)`                                              | ไม่ต้องผ่าน gate แต่ต้องมีไฟล์เทสต์ใน staged อ่านจาก `-m` หรือ `--message` แรกเท่านั้น |
+| `red` หรือ `green` ที่ใช้ `-a` หรือระบุไฟล์                              | ปฏิเสธ ต้อง commit เฉพาะไฟล์ที่ stage ไว้ (รวมถึงในคำสั่งซ้อน)                         |
+| `red(...)` ก่อน Contract อนุมัติ                                         | ปฏิเสธ ถ้า `state.json` ไม่มีวันที่อนุมัติ                                             |
+| `git commit` แบบ `green(...)`                                            | ไม่ต้องผ่าน gate แต่ต้องต่อจาก `red` หรือ `green`                                      |
+| `green(...)` ที่แก้นอก Contract                                          | ปฏิเสธ โดยอ่านรายการจาก `state.json` ที่ commit ไว้                                    |
 
 กฎนี้ถูกเพิ่มเพราะ "รัน gate ก่อน commit" เคยเป็นแค่ข้อตกลง และเคยมีครั้งหนึ่งที่ commit ไปก่อน gate จะผ่าน
 
@@ -139,7 +139,7 @@ AI จำอะไรข้ามหน้าต่างทำงานไม�
    ```
 
 4. พิสูจน์ว่า gate จับของผิดได้จริง ซึ่งเป็นจุดที่น่าโชว์ที่สุด คำสั่งนี้ใช้เวลาราว 5.5 นาที จึงควรรันทิ้งไว้ก่อนเดโม
-   แล้วเปิดผล `30/30 caught` ให้ดู:
+   แล้วเปิดผล `35/35 caught` ให้ดู:
 
    ```bash
    pnpm gate:self-test

@@ -27,6 +27,8 @@
 5. **เก็บตกเอกสารของ T-009:**
    - เพิ่มหมายเหตุใน `docs/harness/STATUS.md` อธิบาย DoD ของ T-001 ถึง T-004 ที่ไม่ได้ติ๊กย้อนหลัง และสรุปรายการจากรีวิวรอบสอง (`QncuWeu6ar6ugeBvzpUkXK`)
    - แก้ DoD ข้อ CI บน PR ใหม่ใน `docs/harness/tickets/T-009-hook-review-2.md` จาก `[x]` เป็น `[ ]` พร้อมระบุเหตุผลตามจริงว่ายังไม่ได้เปิด PR รันบน GitHub
+6. **แก้ Dependency CVE ใหม่ของ `effect` (ขยายขอบเขตหลังรัน Gate รอบแรก):**
+   - เพิ่ม `effect@<=3.22.0: ^3.22.1` ใน `overrides` ของ `pnpm-workspace.yaml` และอัปเดต `pnpm-lock.yaml` เพื่อแก้ `GHSA-7589-6fvf-x4pw` (ระดับ `high` ที่ดึงมาผ่าน `@prisma/config`) พร้อมบันทึกใน `docs/quality/gates.md`
 
 ### นอกขอบเขต
 
@@ -47,14 +49,16 @@
 - `docs/harness/state.json`
 - `docs/harness/tickets/T-011-hook-bypasses-and-doc-gaps.md` (ไฟล์ใหม่)
 - `docs/harness/handoffs/T-011.md` (ไฟล์ใหม่)
+- `pnpm-workspace.yaml` (ขยาย Contract หลังเจอ advisory ใหม่ตอนรัน gate)
+- `pnpm-lock.yaml` (ขยาย Contract หลังเจอ advisory ใหม่ตอนรัน gate)
 
 ### Definition of Done
 
-- [ ] มี commit `red` และ `green` โดยเทสต์ในขั้น Red ล้มแยกกันตามเหตุผลที่ถูกต้อง
-- [ ] คำสั่งตัวอย่างทั้ง 3 ช่องโหว่ (`bash -c "git commit -a -m 'green(...)'"`, `git commit --message "feat(...)" -m "red(...)"`, `echo "$(git commit -m 'feat(...)')"`) ถูกปฏิเสธทั้งใน unit test และ `gate:self-test`
-- [ ] คำสั่งปกติที่ต้องไม่ถูกรบกวน (`echo "git commit"`, `echo '$(git commit -m x)'`, `git commit --message "red(ci): ..."`) ทำงานถูกต้องตามเดิม
-- [ ] เอกสาร `STATUS.md`, `T-009`, `README.md`, `gates.md` และ `ADR-0021` ตรงกับความจริง
-- [ ] `pnpm gate` และ `pnpm gate:self-test` ผ่านครบทุกขั้น
+- [x] มี commit `red` และ `green` โดยเทสต์ในขั้น Red ล้มแยกกันตามเหตุผลที่ถูกต้อง
+- [x] คำสั่งตัวอย่างทั้ง 3 ช่องโหว่ (`bash -c "git commit -a -m 'green(...)'"`, `git commit --message "feat(...)" -m "red(...)"`, `echo "$(git commit -m 'feat(...)')"`) ถูกปฏิเสธทั้งใน unit test และ `gate:self-test`
+- [x] คำสั่งปกติที่ต้องไม่ถูกรบกวน (`echo "git commit"`, `echo '$(git commit -m x)'`, `git commit --message "red(ci): ..."`) ทำงานถูกต้องตามเดิม
+- [x] เอกสาร `STATUS.md`, `T-009`, `README.md`, `gates.md` และ `ADR-0021` ตรงกับความจริง
+- [x] `pnpm gate` และ `pnpm gate:self-test` ผ่านครบทุกขั้น
 
 ### ความเสี่ยง
 
@@ -64,7 +68,7 @@
 
 ### การอนุมัติ
 
-- **ผู้อนุมัติ:** ผู้ใช้ ผ่านแชต ("อนุมัติ Contract T-011")
+- **ผู้อนุมัติ:** ผู้ใช้ ผ่านแชต ("อนุมัติ Contract T-011", และอนุมัติขยาย Contract เรื่อง `effect` + ติดตั้ง Playwright Chromium ด้วย "ต่อเลย")
 - **วันที่:** 2026-11-27
 
 ## Red

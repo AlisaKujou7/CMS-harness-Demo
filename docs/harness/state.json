@@ -1,18 +1,6 @@
 {
   "ticket": "T-011",
-  "step": "green",
-  "approved": "2026-11-27",
-  "files": [
-    "tools/gates/git-guard.mjs",
-    "tools/gates/git-guard.test.mjs",
-    "tools/gates/self-test.mjs",
-    "docs/adr/0021-hook-bypass-followups.md",
-    "docs/quality/gates.md",
-    "docs/harness/README.md",
-    "docs/harness/STATUS.md",
-    "docs/harness/tickets/T-009-hook-review-2.md",
-    "docs/harness/state.json",
-    "docs/harness/tickets/T-011-hook-bypasses-and-doc-gaps.md",
-    "docs/harness/handoffs/T-011.md"
-  ]
+  "step": "done",
+  "approved": "",
+  "files": []
 }
